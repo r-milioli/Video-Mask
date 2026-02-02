@@ -5,9 +5,14 @@ import { getToken } from 'next-auth/jwt';
 export async function middleware(request: NextRequest) {
   // Proteger rotas do dashboard
   if (request.nextUrl.pathname.startsWith('/dashboard')) {
+    // NextAuth v5 usa 'authjs.session-token' ao invés de 'next-auth.session-token'
     const token = await getToken({ 
       req: request,
-      secret: process.env.NEXTAUTH_SECRET 
+      secret: process.env.NEXTAUTH_SECRET,
+      secureCookie: process.env.NODE_ENV === 'production',
+      cookieName: process.env.NODE_ENV === 'production' 
+        ? '__Secure-authjs.session-token'
+        : 'authjs.session-token',
     });
     
     if (!token) {

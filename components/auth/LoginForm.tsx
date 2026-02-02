@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
 import { signIn } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,8 +11,9 @@ import { Icon } from '@/components/icons/Icon';
 import { LogIn, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
-export function LoginForm() {
+function LoginFormContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -20,8 +21,15 @@ export function LoginForm() {
     password: '',
   });
 
+  // Obter callbackUrl da query string ou usar /dashboard como padrão
+  const callbackUrl = searchParams.get('callbackUrl') || '/dashboard';
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Prevenir múltiplos submits
+    if (isLoading) return;
+    
     setIsLoading(true);
 
     try {
@@ -29,9 +37,11 @@ export function LoginForm() {
         email: formData.email,
         password: formData.password,
         redirect: false,
+        callbackUrl: callbackUrl,
       });
-
+      
       if (result?.error) {
+        setIsLoading(false);
         toast({
           title: 'Erro ao fazer login',
           description: result.error === 'CredentialsSignin' 
@@ -39,23 +49,25 @@ export function LoginForm() {
             : 'Erro ao autenticar. Tente novamente.',
           variant: 'destructive',
         });
-      } else if (!result?.error) {
-        toast({
-          title: 'Login realizado com sucesso',
-          description: 'Redirecionando...',
-        });
-        router.push('/dashboard');
-        router.refresh();
+      } else if (result?.ok) {
+        // Usar a URL retornada pelo signIn ou o callbackUrl
+        const redirectUrl = result.url || callbackUrl;
+        
+        // Dar tempo para o cookie ser setado antes de redirecionar
+        setTimeout(() => {
+          window.location.href = redirectUrl;
+        }, 300);
+      } else {
+        setIsLoading(false);
       }
     } catch (error: any) {
       console.error('Login error:', error);
+      setIsLoading(false);
       toast({
         title: 'Erro de conexão',
         description: 'Não foi possível conectar ao servidor. Verifique sua conexão.',
         variant: 'destructive',
       });
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -112,5 +124,19 @@ export function LoginForm() {
         </form>
       </CardContent>
     </Card>
+  );
+}
+
+export function LoginForm() {
+  return (
+    <Suspense fallback={
+      <Card className="w-full max-w-md">
+        <CardContent className="flex items-center justify-center p-8">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </CardContent>
+      </Card>
+    }>
+      <LoginFormContent />
+    </Suspense>
   );
 }

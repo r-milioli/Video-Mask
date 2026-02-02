@@ -36,12 +36,13 @@ export function VimeoPlayer({ videoUrl, className }: VimeoPlayerProps) {
       if (!containerRef.current || !videoId) return;
 
       const iframe = document.createElement('iframe');
-      // Parâmetros para remover branding do Vimeo
-      iframe.src = `https://player.vimeo.com/video/${videoId}?api=1&title=0&byline=0&portrait=0&badge=0`;
+      // Parâmetros para remover TODOS os elementos do Vimeo
+      iframe.src = `https://player.vimeo.com/video/${videoId}?api=1&title=0&byline=0&portrait=0&badge=0&controls=0&autoplay=0&loop=0&muted=0`;
       iframe.allow = 'autoplay; fullscreen; picture-in-picture';
       iframe.style.width = '100%';
       iframe.style.height = '100%';
       iframe.style.border = 'none';
+      iframe.setAttribute('allowfullscreen', 'true');
 
       containerRef.current.innerHTML = '';
       containerRef.current.appendChild(iframe);
@@ -81,12 +82,46 @@ export function VimeoPlayer({ videoUrl, className }: VimeoPlayerProps) {
     );
   }
 
+  useEffect(() => {
+    // Adicionar CSS para remover elementos do Vimeo
+    const style = document.createElement('style');
+    style.id = 'vimeo-cleanup-style';
+    style.textContent = `
+      /* Remover elementos do Vimeo */
+      iframe[src*="vimeo"] {
+        pointer-events: auto;
+      }
+    `;
+    
+    const existingStyle = document.getElementById('vimeo-cleanup-style');
+    if (existingStyle) {
+      existingStyle.remove();
+    }
+    
+    document.head.appendChild(style);
+
+    return () => {
+      const styleToRemove = document.getElementById('vimeo-cleanup-style');
+      if (styleToRemove) {
+        styleToRemove.remove();
+      }
+    };
+  }, []);
+
   return (
     <div className={className}>
       <div
         ref={containerRef}
-        className="w-full aspect-video bg-black rounded-lg overflow-hidden"
+        className="w-full aspect-video bg-black rounded-lg overflow-hidden relative"
         style={{ minHeight: '400px' }}
+        onClick={(e) => {
+          // Prevenir cliques que possam abrir o Vimeo
+          e.stopPropagation();
+        }}
+        onContextMenu={(e) => {
+          // Prevenir menu de contexto
+          e.preventDefault();
+        }}
       />
     </div>
   );

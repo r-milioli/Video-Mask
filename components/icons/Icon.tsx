@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 
 interface IconProps {
   icon: LucideIcon;
-  size?: 16 | 20 | 24;
+  size?: 14 | 16 | 20 | 24 | 32 | 64;
   className?: string;
 }
 

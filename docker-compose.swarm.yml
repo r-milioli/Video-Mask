@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  app:
+    image: automacaodebaixocusto/video-mask:0.0.1
+    environment:
+      - DATABASE_URL=postgresql://postgres:131489152850082175195580@postgres:5432/video_mask_db?schema=public
+      - NEXTAUTH_URL=https://streaming.iacas.top
+      - AUTH_URL=https://streaming.iacas.top
+      - AUTH_TRUST_HOST=true
+      - NEXTAUTH_SECRET=change-this-secret-in-production-use-a-strong-random-string
+      - NODE_ENV=production
+      - RUN_SEED=false
+    networks:
+      - network_public
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.streaming-app.rule=Host(`streaming.iacas.top`)"
+        - "traefik.http.routers.streaming-app.entrypoints=websecure"
+        - "traefik.http.routers.streaming-app.tls.certresolver=letsencryptresolver"
+        - "traefik.http.services.streaming-app.loadbalancer.server.port=3000"
+        - "traefik.docker.network=network_public"
+        # Middleware para headers HTTPS - CRÍTICO para cookies seguros
+        - "traefik.http.middlewares.streaming-app-headers.headers.customrequestheaders.X-Forwarded-Proto=https"
+        - "traefik.http.middlewares.streaming-app-headers.headers.customrequestheaders.X-Forwarded-Host=streaming.iacas.top"
+        - "traefik.http.middlewares.streaming-app-headers.headers.customrequestheaders.X-Forwarded-Port=443"
+        - "traefik.http.routers.streaming-app.middlewares=streaming-app-headers"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  network_public:
+    external: true
+    name: network_public

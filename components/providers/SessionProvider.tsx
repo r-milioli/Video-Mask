@@ -8,6 +8,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       basePath="/api/auth"
       refetchInterval={0}
       refetchOnWindowFocus={false}
+      refetchWhenOffline={false}
     >
       {children}
     </NextAuthSessionProvider>
