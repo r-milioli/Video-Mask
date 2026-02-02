@@ -1,0 +1,16 @@
+import { LucideIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface IconProps {
+  icon: LucideIcon;
+  size?: 16 | 20 | 24;
+  className?: string;
+}
+
+export const Icon = ({ icon: IconComponent, size = 20, className }: IconProps) => (
+  <IconComponent 
+    size={size} 
+    strokeWidth={1.5} 
+    className={cn(className)} 
+  />
+);
